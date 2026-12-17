@@ -1,0 +1,7 @@
+# Generated or local-only files (never committed)
+build/
+data/
+derby.log
+build.properties
+scripts/env.local.cmd
+*.log

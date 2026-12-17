@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Tomcat 6.0.35 server.xml for PropertyInsurance-JavaApplet (demo, loopback only).
+  Copied into data\tomcat\conf by scripts\tomcat-start.cmd. Only one HTTP connector, bound to 127.0.0.1;
+  AJP and SSL connectors are removed so that nothing listens on a network address.
+  The shutdown port (8005) is used by catalina.bat stop; Tomcat 6 listens for it on localhost.
+  The demo server is reached at http://127.0.0.1:8080/pinsure/ (the applet page is at /pinsure/applet/PinsureApplet.html).
+-->
+<Server port="8005" shutdown="SHUTDOWN">
+  <Listener className="org.apache.catalina.core.JasperListener" />
+  <Listener className="org.apache.catalina.core.JreMemoryLeakPreventionListener" />
+  <Listener className="org.apache.catalina.mbeans.GlobalResourcesLifecycleListener" />
+  <Listener className="org.apache.catalina.core.ThreadLocalLeakPreventionListener" />
+  <GlobalNamingResources>
+  </GlobalNamingResources>
+  <Service name="Catalina">
+    <Connector port="8080" address="127.0.0.1" protocol="HTTP/1.1"
+               connectionTimeout="20000" URIEncoding="UTF-8" redirectPort="8443" />
+    <Engine name="Catalina" defaultHost="localhost">
+      <Host name="localhost" appBase="webapps" unpackWARs="true" autoDeploy="false">
+        <Valve className="org.apache.catalina.valves.AccessLogValve" directory="logs"
+               prefix="localhost_access_log." suffix=".txt" pattern="common" resolveHosts="false" />
+      </Host>
+    </Engine>
+  </Service>
+</Server>

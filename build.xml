@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  PropertyInsurance-JavaApplet build (Apache Ant 1.8.4 on JDK 6). Run from the project root:
+    ant            compile everything, run the tests, build the web application and the applet jar
+    ant test       unit and integration tests (JUnit 4.10, embedded Derby, no network)
+    ant webapp     exploded web application in build/webapp (served by Tomcat 6 from deploy/)
+    ant war        build/dist/pinsure.war
+    ant loc        reproducible line count into build/loc/loc-report.txt
+    ant db.init | db.verify | db.seed   demo database tools (Derby network server must be running)
+  Reset is deliberately not an Ant target: it asks for a typed phrase, use scripts\db-reset.cmd.
+  Optional overrides go in build.properties (ignored file), for example toolchain.dir or tomcat.home.
+-->
+<project name="PropertyInsurance-JavaApplet" default="all" basedir=".">
+  <property file="build.properties"/>
+  <property name="toolchain.dir" location="../_toolchains/javaapplet-2012"/>
+  <property name="tomcat.home" location="${toolchain.dir}/tomcat/apache-tomcat-6.0.35"/>
+  <property name="config.file" value="config/pinsure.properties"/>
+  <property name="java.level" value="1.6"/>
+
+  <property name="b" location="build"/>
+  <property name="c.common" location="${b}/classes-common"/>
+  <property name="c.server" location="${b}/classes-server"/>
+  <property name="c.applet" location="${b}/classes-applet"/>
+  <property name="c.test.server" location="${b}/classes-test"/>
+  <property name="c.test.applet" location="${b}/classes-test-applet"/>
+  <property name="webapp.dir" location="${b}/webapp"/>
+  <property name="reports" location="${b}/test-reports"/>
+
+  <path id="lib.server">
+    <pathelement location="lib/servlet-api.jar"/>
+    <pathelement location="lib/derby-10.8.2.2.jar"/>
+    <pathelement location="lib/derbyclient-10.8.2.2.jar"/>
+  </path>
+  <path id="lib.test">
+    <path refid="lib.server"/>
+    <pathelement location="lib/derbynet-10.8.2.2.jar"/>
+    <pathelement location="lib/derbytools-10.8.2.2.jar"/>
+    <pathelement location="lib/junit-4.10.jar"/>
+  </path>
+  <path id="run.tools">
+    <pathelement location="${c.common}"/>
+    <pathelement location="${c.server}"/>
+    <path refid="lib.server"/>
+  </path>
+
+  <target name="check-jdk">
+    <condition property="jdk.ok">
+      <or>
+        <equals arg1="${ant.java.version}" arg2="1.6"/>
+        <isset property="allow.newer.jdk"/>
+      </or>
+    </condition>
+    <fail unless="jdk.ok" message="This build targets JDK 6 (found ${ant.java.version}). Set JAVA_HOME to the JDK 6 install, or pass -Dallow.newer.jdk=true to build anyway."/>
+    <echo message="Java ${java.version} (${java.vendor}), Ant ${ant.version}"/>
+  </target>
+
+  <target name="init" depends="check-jdk">
+    <mkdir dir="${c.common}"/>
+    <mkdir dir="${c.server}"/>
+    <mkdir dir="${c.applet}"/>
+    <mkdir dir="${c.test.server}"/>
+    <mkdir dir="${c.test.applet}"/>
+  </target>
+
+  <macrodef name="javac6">
+    <attribute name="src"/>
+    <attribute name="dest"/>
+    <attribute name="cp"/>
+    <sequential>
+      <javac srcdir="@{src}" destdir="@{dest}" source="${java.level}" target="${java.level}" encoding="UTF-8"
+             debug="true" includeantruntime="false" classpathref="@{cp}">
+        <compilerarg value="-Xlint:all"/>
+        <compilerarg value="-Xlint:-path"/>
+      </javac>
+    </sequential>
+  </macrodef>
+
+  <target name="compile" depends="init" description="Compile shared, server and applet code">
+    <path id="cp.none"/>
+    <javac6 src="src/common" dest="${c.common}" cp="cp.none"/>
+    <path id="cp.server">
+      <pathelement location="${c.common}"/>
+      <path refid="lib.server"/>
+    </path>
+    <javac6 src="src/server" dest="${c.server}" cp="cp.server"/>
+    <path id="cp.applet">
+      <pathelement location="${c.common}"/>
+    </path>
+    <javac6 src="src/applet" dest="${c.applet}" cp="cp.applet"/>
+  </target>
+
+  <target name="compile-tests" depends="compile">
+    <path id="cp.test.server">
+      <pathelement location="${c.common}"/>
+      <pathelement location="${c.server}"/>
+      <path refid="lib.test"/>
+    </path>
+    <javac6 src="tests/server" dest="${c.test.server}" cp="cp.test.server"/>
+    <path id="cp.test.applet">
+      <pathelement location="${c.common}"/>
+      <pathelement location="${c.applet}"/>
+      <pathelement location="lib/junit-4.10.jar"/>
+    </path>
+    <javac6 src="tests/applet" dest="${c.test.applet}" cp="cp.test.applet"/>
+  </target>
+
+  <target name="test" depends="compile-tests" description="Run all JUnit tests (fresh embedded Derby databases under build/testdb)">
+    <delete dir="${b}/testdb" quiet="true"/>
+    <mkdir dir="${reports}"/>
+    <junit fork="yes" forkmode="perTest" dir="${basedir}" printsummary="yes" haltonfailure="no"
+           failureproperty="tests.failed" errorproperty="tests.failed">
+      <jvmarg value="-Djava.awt.headless=true"/>
+      <jvmarg value="-XX:MaxPermSize=256m"/>
+      <jvmarg value="-Dderby.stream.error.file=${b}/derby-test.log"/>
+      <classpath>
+        <pathelement location="${c.test.server}"/>
+        <pathelement location="${c.test.applet}"/>
+        <pathelement location="${c.common}"/>
+        <pathelement location="${c.server}"/>
+        <pathelement location="${c.applet}"/>
+        <path refid="lib.test"/>
+      </classpath>
+      <formatter type="plain"/>
+      <formatter type="xml"/>
+      <batchtest todir="${reports}">
+        <fileset dir="${c.test.server}" includes="**/*Test.class" excludes="**/*$*.class"/>
+        <fileset dir="${c.test.applet}" includes="**/*Test.class" excludes="**/*$*.class"/>
+      </batchtest>
+    </junit>
+    <fail if="tests.failed" message="Tests failed. See ${reports}."/>
+  </target>
+
+  <target name="applet-jar" depends="compile" description="Applet jar: applet classes plus the shared package">
+    <mkdir dir="${webapp.dir}/applet"/>
+    <jar destfile="${webapp.dir}/applet/pinsure-applet.jar">
+      <fileset dir="${c.applet}"/>
+      <fileset dir="${c.common}"/>
+      <manifest>
+        <attribute name="Implementation-Title" value="PropertyInsurance-JavaApplet client"/>
+        <attribute name="Implementation-Version" value="1.0.0"/>
+        <attribute name="Created-By" value="${java.version} (${java.vendor})"/>
+      </manifest>
+    </jar>
+  </target>
+
+  <target name="webapp" depends="compile,applet-jar" description="Exploded web application in build/webapp">
+    <copy todir="${webapp.dir}">
+      <fileset dir="webapp" excludes="applet/*.jar"/>
+    </copy>
+    <copy todir="${webapp.dir}/WEB-INF/classes">
+      <fileset dir="${c.common}"/>
+      <fileset dir="${c.server}"/>
+    </copy>
+    <copy todir="${webapp.dir}/WEB-INF/lib" file="lib/derbyclient-10.8.2.2.jar"/>
+  </target>
+
+  <target name="war" depends="webapp" description="build/dist/pinsure.war">
+    <mkdir dir="${b}/dist"/>
+    <war destfile="${b}/dist/pinsure.war" webxml="${webapp.dir}/WEB-INF/web.xml">
+      <fileset dir="${webapp.dir}" excludes="WEB-INF/web.xml"/>
+    </war>
+  </target>
+
+  <target name="loc" depends="check-jdk" description="Reproducible line count (scripts/loc/CountLoc.java)">
+    <mkdir dir="${b}/loc"/>
+    <javac srcdir="scripts/loc" destdir="${b}/loc" source="${java.level}" target="${java.level}" encoding="UTF-8"
+           includeantruntime="false"/>
+    <java classname="CountLoc" classpath="${b}/loc" fork="yes" dir="${basedir}" failonerror="true">
+      <arg value="${b}/loc/loc-report.txt"/>
+    </java>
+  </target>
+
+  <macrodef name="dbtool">
+    <attribute name="cls"/>
+    <attribute name="cmd"/>
+    <sequential>
+      <java classname="@{cls}" classpathref="run.tools" fork="yes" dir="${basedir}" failonerror="true">
+        <arg value="@{cmd}"/>
+        <arg value="${config.file}"/>
+      </java>
+    </sequential>
+  </macrodef>
+
+  <target name="db.init" depends="compile" description="Create schema and reference data (refuses a non-empty database)">
+    <dbtool cls="com.pinsure.server.tools.DatabaseTool" cmd="init"/>
+  </target>
+  <target name="db.verify" depends="compile" description="Check the demo marker and print row counts">
+    <dbtool cls="com.pinsure.server.tools.DatabaseTool" cmd="verify"/>
+  </target>
+  <target name="db.seed" depends="compile" description="Load synthetic demo data (refuses a database that already holds data)">
+    <dbtool cls="com.pinsure.server.tools.DemoSeeder" cmd="seed"/>
+  </target>
+
+  <target name="batch" depends="compile" description="Run one job or all: ant batch -Djob=RENEWAL">
+    <property name="job" value="ALL"/>
+    <java classname="com.pinsure.server.tools.BatchMain" classpathref="run.tools" fork="yes" dir="${basedir}"
+          failonerror="true">
+      <arg value="${job}"/>
+      <arg value="${config.file}"/>
+    </java>
+  </target>
+
+  <target name="all" depends="test,war,loc" description="Build, test, package and count"/>
+
+  <target name="clean" description="Delete build output (not data/)">
+    <delete dir="${b}"/>
+  </target>
+</project>

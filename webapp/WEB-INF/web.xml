@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<web-app xmlns="http://java.sun.com/xml/ns/javaee"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://java.sun.com/xml/ns/javaee http://java.sun.com/xml/ns/javaee/web-app_2_5.xsd"
+         version="2.5">
+  <display-name>PropertyInsurance-JavaApplet (demo, synthetic data only)</display-name>
+
+  <!--
+    Path of the application configuration file. A relative path is relative to the working directory of the
+    Tomcat process; the system property -Dpinsure.config=... (an absolute path) overrides this value.
+    The file holds no credentials: the database password, if any, comes from the PINSURE_DB_PASSWORD
+    environment variable.
+  -->
+  <context-param>
+    <param-name>pinsure.config</param-name>
+    <param-value>config/pinsure.properties</param-value>
+  </context-param>
+
+  <!-- Loads the configuration, checks the demo database, builds the API and starts the batch scheduler. -->
+  <listener>
+    <listener-class>com.pinsure.server.web.AppListener</listener-class>
+  </listener>
+
+  <servlet>
+    <servlet-name>api</servlet-name>
+    <servlet-class>com.pinsure.server.web.ApiServlet</servlet-class>
+    <load-on-startup>1</load-on-startup>
+  </servlet>
+  <servlet-mapping>
+    <servlet-name>api</servlet-name>
+    <url-pattern>/api/*</url-pattern>
+  </servlet-mapping>
+
+  <session-config>
+    <!-- The application keeps its own session tokens; the container creates no HTTP session. -->
+    <session-timeout>1</session-timeout>
+  </session-config>
+</web-app>

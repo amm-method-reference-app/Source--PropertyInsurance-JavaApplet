@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PropertyInsurance-JavaApplet Project Summary</title>
+<style>
+body{margin:0;background:#eee;font-family:Arial,sans-serif;color:#222}
+header{background:#a33;height:82px;color:#fff}
+header h1{width:1000px;margin:0 auto;padding:22px 0;font-size:26px}
+main{width:1000px;margin:18px auto}
+section{background:#fff;border-radius:6px;padding:18px;margin-bottom:14px}
+.cards{display:flex;gap:12px}.card{flex:1;background:#f5f5f5;border-left:5px solid #a33;padding:12px}
+table{width:100%;border-collapse:collapse}th,td{border:1px solid #ddd;padding:7px;text-align:left}th{background:#f2f2f2}
+code{background:#f4f4f4;padding:1px 4px}
+</style>
+</head>
+<body>
+<header><h1>PropertyInsurance-JavaApplet: Project Summary</h1></header>
+<main>
+<section><h2>At a glance</h2><div class="cards">
+<div class="card"><b>Java code</b><br>33,926 lines</div>
+<div class="card"><b>Application</b><br>16,427 lines</div>
+<div class="card"><b>Tests</b><br>17,499 lines</div>
+<div class="card"><b>LOC target</b><br>Exceeded</div>
+</div><p>Measured 2026-12-17 with <code>ant loc</code> using <code>scripts/loc/CountLoc.java</code>. Target range:
+8,500-11,500 nonblank, non-comment Java code lines.</p></section>
+<section><h2>Technology stack</h2><table><tr><th>Layer</th><th>Technology</th><th>Note</th></tr>
+<tr><td>Client</td><td>Java 6 applet / Swing</td><td><code>appletviewer</code> or Java 6 browser plug-in</td></tr>
+<tr><td>Server</td><td>Tomcat 6.0.35 / Servlet 2.5</td><td>Loopback HTTP 8080</td></tr>
+<tr><td>Database</td><td>Apache Derby 10.8.2.2</td><td>Network port 1528; embedded for tests</td></tr>
+<tr><td>Build/test</td><td>Ant 1.8.4 / JUnit 4.10</td><td>Java 1.6 source and target</td></tr></table></section>
+<section><h2>Source size and largest files</h2><table><tr><th>Group</th><th>Files</th><th>Physical</th><th>Nonblank</th><th>Code</th></tr>
+<tr><td>Common + server + applet application Java</td><td>102</td><td>19,311</td><td>17,670</td><td>16,427</td></tr>
+<tr><td>Server + applet tests</td><td>53</td><td>20,209</td><td>18,143</td><td>17,499</td></tr>
+<tr><td>SQL</td><td>2</td><td>960</td><td>897</td><td>867</td></tr>
+<tr><td>Configuration and build</td><td>18</td><td>476</td><td>439</td><td>423</td></tr></table></section>
+<section><h2>Architecture</h2><p><code>Applet -> HTTP/JSON -> Dispatcher -> Module -> Service -> JDBC -> Derby</code></p>
+<table><tr><th>Area</th><th>Responsibility</th></tr>
+<tr><td>Trusted boundary</td><td>Session, role permission, transaction, audit and SQL error handling</td></tr>
+<tr><td>Domain</td><td>Customers, properties, policy, claims, billing, reinsurance and workflow</td></tr>
+<tr><td>Operations</td><td>Six batch jobs, scheduler, job history and error log</td></tr>
+<tr><td>Demo safety</td><td>Local URL checks, exact demo marker and guarded reset/seed</td></tr></table></section>
+<section><h2>Implemented surface and limitations</h2>
+<p>The implemented source covers authentication, role navigation, policies, claims, billing, reinsurance, documents,
+workflow, reports and administration. Seeded credentials are generated into an ignored file and never printed.</p>
+<p><b>Network Derby/Tomcat integration:</b> <strong>Not run</strong>. <b>Appletviewer/browser GUI:</b>
+<strong>Not run</strong>. Direct database write access can bypass application authorization.</p></section>
+<section><h2>Verification status</h2><table><tr><th>Check</th><th>Status</th></tr>
+<tr><td><code>ant compile</code></td><td>Verified by execution</td></tr>
+<tr><td>Applet jar and 74 applet tests</td><td>Verified by execution</td></tr>
+<tr><td>DemoSeederTest: 3 tests</td><td>Verified by execution</td></tr>
+<tr><td>WAR build</td><td>Verified by execution</td></tr>
+<tr><td>Earlier server suite: 853 tests</td><td>Verified by execution</td></tr>
+<tr><td>Network integration and GUI acceptance</td><td><strong>Not run</strong></td></tr></table>
+<p>Related documents: <a href="status.md">status</a>, <a href="install-and-operate.md">operations</a>,
+<a href="architecture.md">architecture</a>.</p></section>
+</main>
+</body>
+</html>
